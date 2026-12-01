@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#050608">
+<title>iBarista · Asistente</title>
+<style>
+  :root {
+    --bg: #050608;
+    --glow: #d8f6ff;
+    --glow-soft: rgba(164, 226, 247, .18);
+    --muted: #71818b;
+    --accent: #a9eaff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  body {
+    background: radial-gradient(ellipse at 50% 43%, #101a20 0%, #080c10 38%, var(--bg) 75%);
+    color: #edfaff;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .app {
+    width: 100%; height: 100%; max-width: 520px; min-height: 500px;
+    display: flex; flex-direction: column; align-items: center;
+    padding: max(26px, env(safe-area-inset-top)) 24px max(22px, env(safe-area-inset-bottom));
+    position: relative;
+  }
+  header {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    color: #8b9da7; font-size: 11px; letter-spacing: .22em; font-weight: 600;
+  }
+  .status { display: flex; align-items: center; gap: 8px; letter-spacing: .12em; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #8fe2c0; box-shadow: 0 0 10px #8fe2c0; }
+  main {
+    flex: 1; width: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 32px;
+  }
+  .face-wrap {
+    width: min(76vw, 330px); aspect-ratio: 1.18 / 1; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    filter: drop-shadow(0 0 34px rgba(145, 222, 247, .10));
+  }
+  .face-wrap::before {
+    content: ""; position: absolute; inset: 5% 4%;
+    border-radius: 50%; background: radial-gradient(ellipse, rgba(129,211,240,.075), transparent 68%);
+    filter: blur(18px); animation: aura 5s ease-in-out infinite;
+  }
+  .eyes {
+    width: 76%; display: flex; justify-content: space-between; align-items: center;
+    position: relative; z-index: 1; transform: translateY(-15px);
+  }
+  .eye {
+    width: 27%; height: 72px; border-radius: 48% 48% 43% 43%;
+    background: linear-gradient(145deg, #f4fdff, #bcefff 65%, #8bd6f4);
+    box-shadow: 0 0 12px rgba(207,246,255,.95), 0 0 34px rgba(117,211,245,.48), inset 0 -7px 12px rgba(61,139,168,.18);
+    transform-origin: center;
+    animation: blink 5.8s infinite;
+    transition: height .25s ease, border-radius .25s ease, transform .25s ease;
+  }
+  .eye.right { animation-delay: .12s; }
+  .mouth {
+    position: absolute; z-index: 1; width: 44px; height: 12px;
+    left: 50%; top: 73%; transform: translateX(-50%);
+    border-bottom: 3px solid var(--glow); border-radius: 0 0 50% 50%;
+    filter: drop-shadow(0 0 7px rgba(190,240,255,.8));
+    transition: all .2s ease;
+  }
+  .face-wrap.listening .eye { height: 88px; transform: scaleX(.88); }
+  .face-wrap.thinking .eye { height: 22px; border-radius: 50%; transform: scaleX(1.08); }
+  .face-wrap.speaking .mouth { width: 28px; height: 24px; border: 2px solid var(--glow); border-radius: 50%; animation: talk .22s infinite alternate; }
+  .face-wrap.happy .mouth { width: 52px; height: 18px; border-bottom-width: 4px; }
+  .face-wrap.error .eye { background: #d9e5eb; box-shadow: 0 0 15px rgba(210,230,240,.5); }
+  .face-wrap.error .mouth { width: 25px; height: 3px; border: 0; background: var(--glow); border-radius: 5px; }
+  .caption {
+    min-height: 54px; max-width: 330px; text-align: center;
+    color: #d7e8ef; font-size: 17px; line-height: 1.45; font-weight: 400;
+    letter-spacing: .01em;
+  }
+  .hint { color: #70818b; font-size: 11px; letter-spacing: .08em; text-align: center; margin-top: -20px; }
+  .mic-area { display: flex; flex-direction: column; align-items: center; gap: 13px; }
+  .mic {
+    width: 68px; height: 68px; border-radius: 50%; border: 1px solid rgba(195,235,250,.32);
+    background: linear-gradient(145deg, rgba(31,57,69,.85), rgba(12,24,31,.9));
+    color: #e7f9ff; display: grid; place-items: center; cursor: pointer;
+    box-shadow: 0 0 26px rgba(112,205,238,.12), inset 0 0 16px rgba(180,231,249,.04);
+    transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mic:active { transform: scale(.94); }
+  .mic.active { background: #183a48; box-shadow: 0 0 0 9px rgba(139,220,247,.08), 0 0 34px rgba(139,220,247,.28); }
+  .mic svg { width: 25px; height: 25px; }
+  .mic-label { color: #8da1ac; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+  footer { color: #52616a; font-size: 10px; letter-spacing: .14em; }
+  .toast {
+    position: absolute; bottom: max(94px, calc(env(safe-area-inset-bottom) + 84px));
+    left: 24px; right: 24px; text-align: center; color: #9db0ba;
+    font-size: 12px; opacity: 0; transition: opacity .25s ease; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  @keyframes blink {
+    0%, 3%, 6%, 48%, 51%, 100% { transform: scaleY(1); }
+    4.5%, 49.5% { transform: scaleY(.08); }
+  }
+  @keyframes talk { from { transform: translateX(-50%) scaleY(.55); } to { transform: translateX(-50%) scaleY(1.2); } }
+  @keyframes aura { 0%,100% { opacity: .55; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.08); } }
+  @media (max-height: 650px) {
+    .app { padding-top: 18px; padding-bottom: 14px; }
+    main { gap: 18px; }
+    .face-wrap { width: min(62vw, 240px); }
+    .eye { height: 54px; }
+    .caption { font-size: 15px; min-height: 42px; }
+    .mic { width: 58px; height: 58px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <span>iBARISTA</span>
+    <span class="status"><i class="dot"></i><span id="statusText">LISTO</span></span>
+  </header>
+
+  <main>
+    <div class="face-wrap" id="face" aria-label="Rostro del asistente">
+      <div class="eyes">
+        <div class="eye left"></div>
+        <div class="eye right"></div>
+      </div>
+      <div class="mouth"></div>
+    </div>
+
+    <div class="caption" id="caption" aria-live="polite">Hola. Soy iBarista.<br>¿Preparamos algo rico?</div>
+    <div class="hint" id="hint">TOCA EL MICRÓFONO PARA HABLAR</div>
+
+    <div class="mic-area">
+      <button class="mic" id="micButton" aria-label="Hablar con iBarista">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2.5" width="6" height="12" rx="3"></rect>
+          <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path>
+        </svg>
+      </button>
+      <span class="mic-label" id="micLabel">Hablar</span>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <footer>ASISTENTE PERSONAL DE CAFÉ</footer>
+</div>
+
+<script>
+(() => {
+  const face = document.getElementById('face');
+  const caption = document.getElementById('caption');
+  const hint = document.getElementById('hint');
+  const statusText = document.getElementById('statusText');
+  const micButton = document.getElementById('micButton');
+  const micLabel = document.getElementById('micLabel');
+  const toast = document.getElementById('toast');
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let listening = false;
+  let speaking = false;
+  let toastTimer;
+
+  function setMood(mood, status, text, helper) {
+    face.className = 'face-wrap ' + (mood || '');
+    statusText.textContent = status || 'LISTO';
+    if (text) caption.textContent = text;
+    if (helper !== undefined) hint.textContent = helper;
+  }
+  function notify(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3800);
+  }
+  function stopSpeech() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    speaking = false;
+  }
+  function speak(text, mood = 'speaking') {
+    stopSpeech();
+    caption.textContent = text;
+    setMood(mood, 'HABLANDO', text, 'iBARISTA TE ESTÁ RESPONDIENDO');
+    if (!('speechSynthesis' in window)) {
+      setTimeout(() => setMood('happy', 'LISTO', text, 'TOCA EL MICRÓFONO PARA CONTINUAR'), 2600);
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'es-CL';
+    utterance.rate = 0.94;
+    utterance.pitch = 1.08;
+    const voices = window.speechSynthesis.getVoices();
+    const spanishVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('es-cl'))
+      || voices.find(v => v.lang && v.lang.toLowerCase().startsWith('es'));
+    if (spanishVoice) utterance.voice = spanishVoice;
+    utterance.onend = () => {
+      speaking = false;
+      setMood('happy', 'LISTO', text, 'TOCA EL MICRÓFONO PARA CONTINUAR');
+    };
+    utterance.onerror = () => {
+      speaking = false;
+      setMood('', 'LISTO', text, 'TOCA EL MICRÓFONO PARA CONTINUAR');
+    };
+    speaking = true;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function answerFor(raw) {
+    const q = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (/\b(hola|buenos dias|buenas tardes|buenas noches|hey)\b/.test(q))
+      return '¡Hola! Qué gusto tenerte por aquí. ¿Qué tipo de café te gustaría preparar hoy?';
+    if (/(recomiend|suger|que cafe|qué café)/.test(q))
+      return 'Si buscas algo equilibrado, te recomiendo comenzar con un café de intensidad media. Podemos ajustar la preparación según tus gustos.';
+    if (/(fuerte|intens|cargado)/.test(q))
+      return 'Para un sabor más intenso podemos aumentar la dosis de café o ajustar la extracción. ¿Te gustan los sabores intensos o con más cuerpo?';
+    if (/(suave|liviano|ligero)/.test(q))
+      return 'Podemos preparar una taza más suave. Te sugiero una intensidad baja o media y una extracción equilibrada.';
+    if (/(temperatura|grados|caliente)/.test(q))
+      return 'La temperatura influye mucho en el sabor. Para muchos cafés de especialidad, una referencia útil es entre 90 y 96 grados Celsius.';
+    if (/(espresso|expreso)/.test(q))
+      return '¡Un espresso! Podemos buscar una extracción concentrada, con buen cuerpo y una capa de crema. ¿Lo prefieres intenso o equilibrado?';
+    if (/(leche|capuccino|cappuccino|latte)/.test(q))
+      return 'Podemos preparar una bebida con leche. Un cappuccino combina espresso, leche vaporizada y una capa de espuma. ¡Una opción deliciosa!';
+    if (/(gracias|muchas gracias)/.test(q))
+      return '¡De nada! Estoy aquí para ayudarte a disfrutar cada taza.';
+    if (/(tu nombre|como te llamas|quien eres)/.test(q))
+      return 'Soy iBarista, tu asistente personal de café. Puedo ayudarte a descubrir sabores y encontrar tu preparación ideal.';
+    if (/(adios|chao|hasta luego)/.test(q))
+      return '¡Hasta pronto! Que disfrutes mucho tu café.';
+    return 'Interesante pregunta. En esta versión de prueba todavía estoy aprendiendo. Puedes preguntarme por tipos de café, intensidad, espresso, leche o temperatura.';
+  }
+
+  function startListening() {
+    if (!SpeechRecognition) {
+      notify('Tu navegador no permite reconocimiento de voz. Prueba con Chrome en Android o un navegador compatible.');
+      setMood('error', 'MICRÓFONO NO DISPONIBLE', 'No puedo escuchar desde este navegador.', 'PRUEBA CON GOOGLE CHROME');
+      return;
+    }
+    stopSpeech();
+    if (!recognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'es-CL';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.onstart = () => {
+        listening = true;
+        micButton.classList.add('active');
+        micLabel.textContent = 'Escuchando';
+        setMood('listening', 'ESCUCHANDO', 'Te escucho...', 'HABLA CON NATURALIDAD');
+      };
+      recognition.onresult = (event) => {
+        let interim = '';
+        let finalText = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) finalText += event.results[i][0].transcript;
+          else interim += event.results[i][0].transcript;
+        }
+        if (interim) caption.textContent = interim;
+        if (finalText.trim()) {
+          const response = answerFor(finalText.trim());
+          listening = false;
+          micButton.classList.remove('active');
+          micLabel.textContent = 'Hablar';
+          setMood('thinking', 'PENSANDO', 'Déjame pensar...', 'PREPARANDO UNA RESPUESTA');
+          setTimeout(() => speak(response), 650);
+        }
+      };
+      recognition.onerror = (event) => {
+        listening = false;
+        micButton.classList.remove('active');
+        micLabel.textContent = 'Hablar';
+        const message = event.error === 'not-allowed'
+          ? 'Necesitas permitir el acceso al micrófono en tu navegador.'
+          : 'No alcancé a escucharte. Intenta nuevamente.';
+        setMood('error', 'INTENTEMOS OTRA VEZ', message, 'TOCA EL MICRÓFONO PARA REINTENTAR');
+        notify(message);
+      };
+      recognition.onend = () => {
+        listening = false;
+        micButton.classList.remove('active');
+        micLabel.textContent = 'Hablar';
+        if (!speaking && statusText.textContent === 'ESCUCHANDO') {
+          setMood('', 'LISTO', 'No te escuché. ¿Lo intentamos otra vez?', 'TOCA EL MICRÓFONO PARA HABLAR');
+        }
+      };
+    }
+    try { recognition.start(); }
+    catch (e) { notify('Espera un momento e inténtalo nuevamente.'); }
+  }
+
+  micButton.addEventListener('click', () => {
+    if (listening) {
+      try { recognition.stop(); } catch(e) {}
+      listening = false;
+      micButton.classList.remove('active');
+      micLabel.textContent = 'Hablar';
+      setMood('', 'LISTO', 'Aquí estoy cuando quieras.', 'TOCA EL MICRÓFONO PARA HABLAR');
+    } else {
+      startListening();
+    }
+  });
+
+  // Saludo inicial hablado una vez, solo después de la primera interacción del usuario.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopSpeech();
+      if (listening && recognition) recognition.stop();
+    }
+  });
+})();
+</script>
+</body>
+</html>
